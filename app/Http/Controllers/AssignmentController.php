@@ -38,18 +38,18 @@ class AssignmentController extends Controller
     }
 
     public function create(\Illuminate\Http\Request $request, $groupId)
-{
-    $group = StudyGroup::with([
-        'course.workingProgram.topics',
-        'lessons.topic',
-    ])->findOrFail($groupId);
+    {
+        $group = StudyGroup::with([
+            'course.workingProgram.topics',
+            'lessons.topic',
+        ])->findOrFail($groupId);
 
-    $topics = optional(optional($group->course)->workingProgram)->topics ?? collect();
+        $topics = optional(optional($group->course)->workingProgram)->topics ?? collect();
 
-    $selectedLessonId = $request->get('lesson_id');
+        $selectedLessonId = $request->get('lesson_id');
 
-    return view('assignments.create', compact('group', 'topics', 'selectedLessonId'));
-}
+        return view('assignments.create', compact('group', 'topics', 'selectedLessonId'));
+    }
 
     public function store(Request $request, $groupId)
     {
@@ -65,6 +65,9 @@ class AssignmentController extends Controller
             'assignment_type' => ['required', 'in:homework,classwork,test,project,final_work'],
             'description' => ['nullable', 'string'],
             'max_score' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'grade_5_from' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'grade_4_from' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'grade_3_from' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'due_date' => ['nullable', 'date_format:d.m.Y H:i'],
             'is_required' => ['nullable', 'boolean'],
         ]);
@@ -103,6 +106,7 @@ class AssignmentController extends Controller
         $data['created_by_user_id'] = null;
         $data['created_at'] = now();
 
+        $data = $this->applyDefaultGradingScale($data);
         $assignment = Assignment::create($data);
 
         return redirect()
@@ -185,6 +189,7 @@ class AssignmentController extends Controller
 
         $data['is_required'] = $request->boolean('is_required');
 
+        $data = $this->applyDefaultGradingScale($data);
         $assignment->update($data);
 
         return redirect()
@@ -202,5 +207,24 @@ class AssignmentController extends Controller
         return redirect()
             ->route('assignments.index', $groupId)
             ->with('success', 'Задание удалено.');
+    }
+
+    private function applyDefaultGradingScale(array $data): array
+    {
+        $maxScore = isset($data['max_score']) ? (float) $data['max_score'] : 0;
+
+        if ($maxScore <= 0) {
+            $data['grade_5_from'] = null;
+            $data['grade_4_from'] = null;
+            $data['grade_3_from'] = null;
+
+            return $data;
+        }
+
+        $data['grade_5_from'] = $data['grade_5_from'] ?? round($maxScore * 0.85, 2);
+        $data['grade_4_from'] = $data['grade_4_from'] ?? round($maxScore * 0.70, 2);
+        $data['grade_3_from'] = $data['grade_3_from'] ?? round($maxScore * 0.50, 2);
+
+        return $data;
     }
 }

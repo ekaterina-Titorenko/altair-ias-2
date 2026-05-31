@@ -132,7 +132,9 @@
                             name="submissions[{{ $enrollment->enrollment_id }}][score]"
                             value="{{ old('submissions.' . $enrollment->enrollment_id . '.score', optional($submission)->score) }}"
                             min="0"
-                            max="1000">
+                            max="{{ $assignment->max_score ?? 1000 }}"
+                            class="score-input"
+                            data-enrollment-id="{{ $enrollment->enrollment_id }}">
                     </td>
 
                     <td>
@@ -140,7 +142,11 @@
                             type="text"
                             name="submissions[{{ $enrollment->enrollment_id }}][grade]"
                             value="{{ old('submissions.' . $enrollment->enrollment_id . '.grade', optional($submission)->grade) }}"
-                            placeholder="зачёт / 5 / A">
+                            placeholder="Автоматически"
+                            maxlength="1"
+                            pattern="[2-5]"
+                            class="grade-input"
+                            data-enrollment-id="{{ $enrollment->enrollment_id }}">
                     </td>
 
                     <td>
@@ -175,4 +181,60 @@
     <p class="empty">В группе нет зачисленных обучающихся.</p>
     @endif
 </section>
+<div
+    id="grading-scale"
+    data-grade-5-from="{{ $assignment->grade_5_from }}"
+    data-grade-4-from="{{ $assignment->grade_4_from }}"
+    data-grade-3-from="{{ $assignment->grade_3_from }}"></div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const gradingScaleElement = document.getElementById('grading-scale');
+
+        const gradingScale = {
+            grade5From: gradingScaleElement?.dataset.grade5From ?
+                parseFloat(gradingScaleElement.dataset.grade5From) :
+                null,
+            grade4From: gradingScaleElement?.dataset.grade4From ?
+                parseFloat(gradingScaleElement.dataset.grade4From) :
+                null,
+            grade3From: gradingScaleElement?.dataset.grade3From ?
+                parseFloat(gradingScaleElement.dataset.grade3From) :
+                null
+        };
+
+        function calculateGrade(score) {
+            if (Number.isNaN(score)) {
+                return '';
+            }
+
+            if (gradingScale.grade5From !== null && score >= gradingScale.grade5From) {
+                return '5';
+            }
+
+            if (gradingScale.grade4From !== null && score >= gradingScale.grade4From) {
+                return '4';
+            }
+
+            if (gradingScale.grade3From !== null && score >= gradingScale.grade3From) {
+                return '3';
+            }
+
+            return '2';
+        }
+
+        document.querySelectorAll('.score-input').forEach(function(scoreInput) {
+            scoreInput.addEventListener('input', function() {
+                const enrollmentId = this.dataset.enrollmentId;
+                const gradeInput = document.querySelector(`.grade-input[data-enrollment-id="${enrollmentId}"]`);
+
+                if (!gradeInput) {
+                    return;
+                }
+
+                const score = parseFloat(this.value);
+                gradeInput.value = calculateGrade(score);
+            });
+        });
+    });
+</script>
 @endsection

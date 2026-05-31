@@ -76,6 +76,33 @@
             <div class="value">{{ $assignment->max_score ?? '—' }}</div>
         </div>
 
+        <section class="card">
+            <h2>Шкала оценивания</h2>
+
+            <div class="grid">
+                <div class="field">
+                    <div class="label">Оценка 5</div>
+                    <div class="value">от {{ $assignment->grade_5_from ?? '—' }} баллов</div>
+                </div>
+
+                <div class="field">
+                    <div class="label">Оценка 4</div>
+                    <div class="value">от {{ $assignment->grade_4_from ?? '—' }} баллов</div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <div class="label">Оценка 3</div>
+                    <div class="value">от {{ $assignment->grade_3_from ?? '—' }} баллов</div>
+                </div>
+
+                <div class="field">
+                    <div class="label">Оценка 2</div>
+                    <div class="value">ниже порога для оценки 3</div>
+                </div>
+            </div>
+        </section>
         <div class="field">
             <div class="label">Срок сдачи</div>
             <div class="value">
