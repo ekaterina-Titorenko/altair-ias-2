@@ -5,129 +5,174 @@
 @section('page_subtitle', $assignment->assignment_title)
 
 @section('content')
-    <div class="nav">
-        <a href="{{ route('assignments.show', $assignment->assignment_id) }}">← К карточке задания</a>
+<div class="nav">
+    <a href="{{ route('assignments.show', $assignment->assignment_id) }}">← К карточке задания</a>
+</div>
+
+<section class="card">
+    <h2>Задание</h2>
+
+    <div class="grid">
+        <div class="field">
+            <div class="label">Группа</div>
+            <div class="value">{{ optional($assignment->group)->group_name ?? '—' }}</div>
+        </div>
+
+        <div class="field">
+            <div class="label">Курс</div>
+            <div class="value">{{ optional(optional($assignment->group)->course)->course_name ?? '—' }}</div>
+        </div>
     </div>
 
-    <section class="card">
-        <h2>Задание</h2>
+    <div class="field">
+        <div class="label">Тема</div>
+        <div class="value">{{ optional($assignment->topic)->topic_title ?? '—' }}</div>
+    </div>
 
-        <div class="grid">
-            <div class="field">
-                <div class="label">Группа</div>
-                <div class="value">{{ optional($assignment->group)->group_name ?? '—' }}</div>
-            </div>
-
-            <div class="field">
-                <div class="label">Курс</div>
-                <div class="value">{{ optional(optional($assignment->group)->course)->course_name ?? '—' }}</div>
-            </div>
+    <div class="field">
+        <div class="label">Занятие</div>
+        <div class="value">
+            @if($assignment->lesson)
+            {{ \Carbon\Carbon::parse($assignment->lesson->lesson_date)->format('d.m.Y') }}
+            {{ $assignment->lesson->start_time }}–{{ $assignment->lesson->end_time }}
+            @else
+            —
+            @endif
         </div>
+    </div>
+</section>
 
-        <div class="field">
-            <div class="label">Тема</div>
-            <div class="value">{{ optional($assignment->topic)->topic_title ?? '—' }}</div>
-        </div>
+<section class="card">
+    <h2>Работы обучающихся</h2>
 
-        <div class="field">
-            <div class="label">Занятие</div>
-            <div class="value">
-                @if($assignment->lesson)
-                    {{ \Carbon\Carbon::parse($assignment->lesson->lesson_date)->format('d.m.Y') }}
-                    {{ $assignment->lesson->start_time }}–{{ $assignment->lesson->end_time }}
-                @else
-                    —
-                @endif
-            </div>
-        </div>
-    </section>
+    @if($assignment->group->enrollments->count())
+    <form method="POST" action="{{ route('assignment-submissions.store', $assignment->assignment_id) }}">
+        @csrf
 
-    <section class="card">
-        <h2>Работы обучающихся</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Обучающийся</th>
+                    <th>Текст ответа</th>
+                    <th>Ссылка на работу</th>
+                    <th>Статус</th>
+                    <th>Балл</th>
+                    <th>Оценка</th>
+                    <th>Комментарий преподавателя</th>
+                    <th>Дата сдачи</th>
+                    <th>Дата проверки</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($assignment->group->enrollments as $enrollment)
+                @php
+                $person = optional(optional($enrollment->student)->person);
+                $fio = trim(($person->last_name ?? '') . ' ' . ($person->first_name ?? '') . ' ' . ($person->middle_name ?? ''));
 
-        @if($assignment->group->enrollments->count())
-            <form method="POST" action="{{ route('assignment-submissions.store', $assignment->assignment_id) }}">
-                @csrf
+                $submission = $assignment->submissions
+                ->firstWhere('enrollment_id', $enrollment->enrollment_id);
 
-                <table>
-                    <thead>
-                    <tr>
-                        <th>Обучающийся</th>
-                        <th>Текст ответа</th>
-                        <th>Ссылка на работу</th>
-                        <th>Статус</th>
-                        <th>Дата сдачи</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    @foreach($assignment->group->enrollments as $enrollment)
-                        @php
-                            $person = optional(optional($enrollment->student)->person);
-                            $fio = trim(($person->last_name ?? '') . ' ' . ($person->first_name ?? '') . ' ' . ($person->middle_name ?? ''));
+                $status = optional($submission)->submission_status ?? 'not_submitted';
 
-                            $submission = $assignment->submissions
-                                ->firstWhere('enrollment_id', $enrollment->enrollment_id);
+                $statusLabels = [
+                'not_submitted' => 'Не сдано',
+                'submitted' => 'Сдано',
+                'checked' => 'Проверено',
+                'returned_for_revision' => 'На доработке',
+                'accepted' => 'Принято',
+                'rejected' => 'Отклонено',
+                ];
+                @endphp
 
-                            $status = optional($submission)->submission_status ?? 'not_submitted';
+                <tr>
+                    <td>
+                        @if(optional($enrollment->student)->student_id)
+                        <a href="{{ route('students.show', $enrollment->student->student_id) }}">
+                            {{ $fio ?: '—' }}
+                        </a>
+                        @else
+                        {{ $fio ?: '—' }}
+                        @endif
+                    </td>
 
-                            $statusLabels = [
-                                'not_submitted' => 'Не сдано',
-                                'submitted' => 'Сдано',
-                                'checked' => 'Проверено',
-                                'returned_for_revision' => 'На доработке',
-                                'accepted' => 'Принято',
-                                'rejected' => 'Отклонено',
-                            ];
-                        @endphp
+                    <td>
+                        <textarea
+                            name="submissions[{{ $enrollment->enrollment_id }}][submission_text]"
+                            rows="3">{{ old('submissions.' . $enrollment->enrollment_id . '.submission_text', optional($submission)->submission_text) }}</textarea>
+                    </td>
 
-                        <tr>
-                            <td>
-                                @if(optional($enrollment->student)->student_id)
-                                    <a href="{{ route('students.show', $enrollment->student->student_id) }}">
-                                        {{ $fio ?: '—' }}
-                                    </a>
-                                @else
-                                    {{ $fio ?: '—' }}
-                                @endif
-                            </td>
+                    <td>
+                        <input
+                            type="text"
+                            name="submissions[{{ $enrollment->enrollment_id }}][submission_url]"
+                            value="{{ old('submissions.' . $enrollment->enrollment_id . '.submission_url', optional($submission)->submission_url) }}"
+                            placeholder="https://...">
+                    </td>
 
-                            <td>
-                                <textarea
-                                    name="submissions[{{ $enrollment->enrollment_id }}][submission_text]"
-                                    rows="3"
-                                >{{ old('submissions.' . $enrollment->enrollment_id . '.submission_text', optional($submission)->submission_text) }}</textarea>
-                            </td>
+                    <td>
+                        <select name="submissions[{{ $enrollment->enrollment_id }}][submission_status]" required>
+                            @foreach([
+                            'not_submitted' => 'Не сдано',
+                            'submitted' => 'Сдано',
+                            'checked' => 'Проверено',
+                            'returned_for_revision' => 'На доработку',
+                            'accepted' => 'Принято',
+                            'rejected' => 'Отклонено',
+                            ] as $value => $label)
+                            <option value="{{ $value }}" @selected(old('submissions.' . $enrollment->enrollment_id . '.submission_status', $status) === $value)>
+                                {{ $label }}
+                            </option>
+                            @endforeach
+                        </select>
+                    </td>
+                    <td>
+                        <input
+                            type="number"
+                            step="0.01"
+                            name="submissions[{{ $enrollment->enrollment_id }}][score]"
+                            value="{{ old('submissions.' . $enrollment->enrollment_id . '.score', optional($submission)->score) }}"
+                            min="0"
+                            max="1000">
+                    </td>
 
-                            <td>
-                                <input
-                                    type="text"
-                                    name="submissions[{{ $enrollment->enrollment_id }}][submission_url]"
-                                    value="{{ old('submissions.' . $enrollment->enrollment_id . '.submission_url', optional($submission)->submission_url) }}"
-                                    placeholder="https://..."
-                                >
-                            </td>
+                    <td>
+                        <input
+                            type="text"
+                            name="submissions[{{ $enrollment->enrollment_id }}][grade]"
+                            value="{{ old('submissions.' . $enrollment->enrollment_id . '.grade', optional($submission)->grade) }}"
+                            placeholder="зачёт / 5 / A">
+                    </td>
 
-                            <td>
-                                <span class="status">{{ $statusLabels[$status] ?? $status }}</span>
-                            </td>
+                    <td>
+                        <textarea
+                            name="submissions[{{ $enrollment->enrollment_id }}][feedback]"
+                            rows="3"
+                            placeholder="Комментарий преподавателя">{{ old('submissions.' . $enrollment->enrollment_id . '.feedback', optional($submission)->feedback) }}</textarea>
+                    </td>
 
-                            <td>
-                                {{ optional($submission)->submitted_at
+                    <td>
+                        {{ optional($submission)->submitted_at
                                     ? \Carbon\Carbon::parse($submission->submitted_at)->format('d.m.Y H:i')
                                     : '—'
                                 }}
-                            </td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
+                    </td>
+                    <td>
+                        {{ optional($submission)->checked_at
+        ? \Carbon\Carbon::parse($submission->checked_at)->format('d.m.Y H:i')
+        : '—'
+    }}
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
 
-                <p>
-                    <button type="submit">Сохранить сдачи</button>
-                </p>
-            </form>
-        @else
-            <p class="empty">В группе нет зачисленных обучающихся.</p>
-        @endif
-    </section>
+        <p>
+            <button type="submit">Сохранить сдачи и проверку</button>
+        </p>
+    </form>
+    @else
+    <p class="empty">В группе нет зачисленных обучающихся.</p>
+    @endif
+</section>
 @endsection

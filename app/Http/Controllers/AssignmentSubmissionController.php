@@ -32,6 +32,10 @@ class AssignmentSubmissionController extends Controller
             'submissions' => ['required', 'array'],
             'submissions.*.submission_text' => ['nullable', 'string'],
             'submissions.*.submission_url' => ['nullable', 'string', 'max:255'],
+            'submissions.*.submission_status' => ['required', 'in:not_submitted,submitted,checked,returned_for_revision,accepted,rejected'],
+            'submissions.*.score' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'submissions.*.grade' => ['nullable', 'string', 'max:50'],
+            'submissions.*.feedback' => ['nullable', 'string'],
         ]);
 
         DB::transaction(function () use ($assignment, $data) {
@@ -46,20 +50,26 @@ class AssignmentSubmissionController extends Controller
                 $text = trim($row['submission_text'] ?? '');
                 $url = trim($row['submission_url'] ?? '');
 
-                $status = ($text !== '' || $url !== '')
-                    ? 'submitted'
-                    : 'not_submitted';
+                $status = $row['submission_status'];
+
+                if ($text === '' && $url === '') {
+                    $status = 'not_submitted';
+                }
+
+                $checkedStatuses = ['checked', 'returned_for_revision', 'accepted', 'rejected'];
+                $isChecked = in_array($status, $checkedStatuses, true);
 
                 AssignmentSubmission::updateOrCreate(
                     [
-                        'assignment_id' => $assignment->assignment_id,
-                        'enrollment_id' => $enrollment->enrollment_id,
-                    ],
-                    [
-                        'submitted_at' => $status === 'submitted' ? now() : null,
+                        'submitted_at' => ($text !== '' || $url !== '') ? now() : null,
                         'submission_text' => $text !== '' ? $text : null,
                         'submission_url' => $url !== '' ? $url : null,
                         'submission_status' => $status,
+                        'score' => $row['score'] ?? null,
+                        'grade' => $row['grade'] ?? null,
+                        'feedback' => $row['feedback'] ?? null,
+                        'checked_by_teacher_id' => null,
+                        'checked_at' => $isChecked ? now() : null,
                     ]
                 );
             }
