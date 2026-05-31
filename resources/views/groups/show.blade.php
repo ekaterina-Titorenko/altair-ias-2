@@ -220,11 +220,19 @@
                 </td>
                 <td>
                     @if($lesson->assignments->count())
-                    <a href="{{ route('assignments.index', $group->group_id) }}">
+                    <a href="{{ route('assignments.index', [
+            'groupId' => $group->group_id,
+            'lesson_id' => $lesson->lesson_id,
+        ]) }}">
                         {{ $lesson->assignments->count() }}
                     </a>
                     @else
-                    0
+                    <a href="{{ route('assignments.create', [
+            'groupId' => $group->group_id,
+            'lesson_id' => $lesson->lesson_id,
+        ]) }}">
+                        + добавить
+                    </a>
                     @endif
                 </td>
                 <td>{{ $lesson->attendance->count() }}</td>

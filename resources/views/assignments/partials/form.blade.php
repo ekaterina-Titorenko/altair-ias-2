@@ -3,7 +3,7 @@
     <select name="lesson_id">
         <option value="">Без привязки к занятию</option>
         @foreach($group->lessons as $lesson)
-            <option value="{{ $lesson->lesson_id }}" @selected(old('lesson_id', optional($assignment)->lesson_id) == $lesson->lesson_id)>
+            <option value="{{ $lesson->lesson_id }}" @selected(old('lesson_id', optional($assignment)->lesson_id ?? ($selectedLessonId ?? null)) == $lesson->lesson_id)>
                 {{ \Carbon\Carbon::parse($lesson->lesson_date)->format('d.m.Y') }}
                 {{ $lesson->start_time }}–{{ $lesson->end_time }}
                 @if($lesson->topic)

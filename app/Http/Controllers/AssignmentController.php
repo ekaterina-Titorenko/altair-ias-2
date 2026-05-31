@@ -8,28 +8,47 @@ use Illuminate\Http\Request;
 
 class AssignmentController extends Controller
 {
-    public function index($groupId)
+    public function index(\Illuminate\Http\Request $request, $groupId)
     {
         $group = StudyGroup::with([
             'course.workingProgram.topics',
             'assignments.topic',
             'assignments.lesson',
-        ])->findOrFail($groupId);
-
-        return view('assignments.index', compact('group'));
-    }
-
-    public function create($groupId)
-    {
-        $group = StudyGroup::with([
-            'course.workingProgram.topics',
             'lessons.topic',
         ])->findOrFail($groupId);
 
-        $topics = optional(optional($group->course)->workingProgram)->topics ?? collect();
+        if ($request->filled('lesson_id')) {
+            $group->setRelation(
+                'assignments',
+                $group->assignments
+                    ->where('lesson_id', (int) $request->lesson_id)
+                    ->values()
+            );
+        }
 
-        return view('assignments.create', compact('group', 'topics'));
+        $selectedLesson = null;
+
+        if ($request->filled('lesson_id')) {
+            $selectedLesson = $group->lessons
+                ->firstWhere('lesson_id', (int) $request->lesson_id);
+        }
+
+        return view('assignments.index', compact('group', 'selectedLesson'));
     }
+
+    public function create(\Illuminate\Http\Request $request, $groupId)
+{
+    $group = StudyGroup::with([
+        'course.workingProgram.topics',
+        'lessons.topic',
+    ])->findOrFail($groupId);
+
+    $topics = optional(optional($group->course)->workingProgram)->topics ?? collect();
+
+    $selectedLessonId = $request->get('lesson_id');
+
+    return view('assignments.create', compact('group', 'topics', 'selectedLessonId'));
+}
 
     public function store(Request $request, $groupId)
     {
