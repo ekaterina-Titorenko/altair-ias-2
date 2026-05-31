@@ -14,7 +14,7 @@ use App\Http\Controllers\LessonController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AssignmentController;
-
+use App\Http\Controllers\AssignmentSubmissionController;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -73,3 +73,6 @@ Route::get('/assignments/{assignmentId}', [AssignmentController::class, 'show'])
 Route::get('/assignments/{assignmentId}/edit', [AssignmentController::class, 'edit'])->name('assignments.edit');
 Route::put('/assignments/{assignmentId}', [AssignmentController::class, 'update'])->name('assignments.update');
 Route::delete('/assignments/{assignmentId}', [AssignmentController::class, 'destroy'])->name('assignments.destroy');
+
+Route::get('/assignments/{assignmentId}/submissions', [AssignmentSubmissionController::class, 'index'])->name('assignment-submissions.index');
+Route::post('/assignments/{assignmentId}/submissions', [AssignmentSubmissionController::class, 'store'])->name('assignment-submissions.store');

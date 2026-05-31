@@ -67,6 +67,7 @@
                 <th>Макс. балл</th>
                 <th>Срок сдачи</th>
                 <th>Обязательное</th>
+                <th>Сдано</th>
             </tr>
         </thead>
         <tbody>
@@ -95,6 +96,11 @@
                 <td>{{ $assignment->max_score ?? '—' }}</td>
                 <td>{{ $assignment->due_date ? \Carbon\Carbon::parse($assignment->due_date)->format('d.m.Y H:i') : '—' }}</td>
                 <td>{{ $assignment->is_required ? 'Да' : 'Нет' }}</td>
+                <td>
+                    <a href="{{ route('assignment-submissions.index', $assignment->assignment_id) }}">
+                        {{ $assignment->submissions->where('submission_status', 'submitted')->count() }}
+                    </a>
+                </td>
             </tr>
             @endforeach
         </tbody>

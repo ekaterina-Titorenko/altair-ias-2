@@ -30,4 +30,9 @@ class GroupStudentEnrollment extends Model
     {
         return $this->hasOne(LearningResult::class, 'enrollment_id', 'enrollment_id');
     }
+
+    public function assignmentSubmissions()
+    {
+        return $this->hasMany(AssignmentSubmission::class, 'enrollment_id', 'enrollment_id');
+    }
 }

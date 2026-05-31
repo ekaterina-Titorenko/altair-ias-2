@@ -15,6 +15,7 @@ class AssignmentController extends Controller
             'assignments.topic',
             'assignments.lesson',
             'lessons.topic',
+            'assignments.submissions',
         ])->findOrFail($groupId);
 
         if ($request->filled('lesson_id')) {

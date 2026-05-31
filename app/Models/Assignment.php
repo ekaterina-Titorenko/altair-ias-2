@@ -27,4 +27,9 @@ class Assignment extends Model
     {
         return $this->belongsTo(Lesson::class, 'lesson_id', 'lesson_id');
     }
+
+    public function submissions()
+    {
+        return $this->hasMany(AssignmentSubmission::class, 'assignment_id', 'assignment_id');
+    }
 }
